@@ -7,7 +7,10 @@
    ========================================================= */
 
 const CONFIG = {
-  email: "adaptuf005@gmail.com",
+  email: "adaptuf005@gmail.com", // ← hit skickas beställningarna
+  // ✏️ Web3Forms-nyckel (gratis på https://web3forms.com, skapad med adaptuf005@gmail.com).
+  // Så länge den står kvar som "DIN-WEB3FORMS-NYCKEL" öppnar knappen kundens mejlprogram istället.
+  web3formsKey: "3d4e1224-667d-499a-b12b-2315b1274738",
   currency: "kr",
   swishNumber: "123 710 79 49", // ← Swish-nummer som visas i varukorgen
   swishQr: "assets/images/swish-qr.png",
@@ -387,6 +390,104 @@ function renderCart() {
     : `<div class="cart-empty"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>Varukorgen är tom</div>`;
 }
 
+/* Kundens namn och adress till beställningsmejlet (sparas i webbläsaren) */
+let buyer = { name: "", email: "", address: "" };
+let orderState = "idle"; // idle | sending | sent | error
+try { buyer = { ...buyer, ...JSON.parse(localStorage.getItem("adapt-buyer") || "{}") }; } catch (e) {}
+const saveBuyer = () => { try { localStorage.setItem("adapt-buyer", JSON.stringify(buyer)); } catch (e) {} };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* Texten i beställningsmejlet: produkter, antal, totalsumma, namn och adress */
+function orderEmail() {
+  const lines = cartIds().map((id) => {
+    const p = byId(id);
+    return `- ${cart[id]} st ${p.items ? `Paket ${p.name}` : p.name} (${fmt(p.price * cart[id])})`;
+  });
+  const name = buyer.name.trim();
+  const address = buyer.address.trim();
+  const subject = `Beställning Adapt UF${name ? ` – ${name}` : ""}`;
+  const body = [
+    "Hej Adapt UF!",
+    "",
+    "Här är min beställning:",
+    ...lines,
+    "",
+    `Totalt: ${fmt(cartTotal())} (betalt med Swish)`,
+    `Swish-meddelande: ${swishMessage().text}`,
+    "",
+    `Namn: ${name || "[skriv ditt namn]"}`,
+    ...(buyer.email.trim() ? [`E-post: ${buyer.email.trim()}`] : []),
+    "Leveransadress:",
+    address || "[gatuadress, postnummer och ort]",
+    "",
+    "Hälsningar",
+    name || "",
+  ].join("\n");
+  return { subject, body, text: `Ämne: ${subject}\n\n${body}` };
+}
+
+function mailtoLink() {
+  const m = orderEmail();
+  return `mailto:${CONFIG.email}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}`;
+}
+
+function updateMailLink() {
+  const a = $("#orderMail");
+  if (a) a.href = mailtoLink();
+  const c = $("#orderCopy");
+  if (c) c.dataset.copy = orderEmail().text;
+}
+
+const hasFormKey = () => CONFIG.web3formsKey && !CONFIG.web3formsKey.startsWith("DIN-");
+
+/* Skickar beställningen automatiskt till CONFIG.email via Web3Forms */
+async function sendOrder() {
+  const form = $("#orderForm");
+  if (!form.reportValidity()) return;
+  if (!hasFormKey()) { window.location.href = mailtoLink(); return; }
+  if (form.elements.botcheck.checked) return; // skräppostfälla
+  const m = orderEmail();
+  orderState = "sending";
+  renderOrderStatus();
+  try {
+    const res = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        access_key: CONFIG.web3formsKey,
+        subject: m.subject,
+        from_name: "Adapt UF webbshop",
+        replyto: buyer.email.trim(),
+        Namn: buyer.name.trim(),
+        "E-post": buyer.email.trim(),
+        Leveransadress: buyer.address.trim(),
+        Beställning: cartIds().map((id) => `${cart[id]} st ${byId(id).items ? `Paket ${byId(id).name}` : byId(id).name} (${fmt(byId(id).price * cart[id])})`).join("\n"),
+        Totalt: fmt(cartTotal()),
+        "Swish-meddelande": swishMessage().text,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    orderState = res.ok && data.success ? "sent" : "error";
+  } catch (e) {
+    orderState = "error";
+  }
+  renderOrderStatus();
+}
+
+function renderOrderStatus() {
+  const btn = $("#orderSend");
+  const box = $("#orderStatus");
+  if (!btn || !box) return;
+  btn.disabled = orderState === "sending" || orderState === "sent";
+  btn.textContent = { sending: "Skickar …", sent: "Beställningen är skickad ✓" }[orderState] || "Skicka beställning";
+  $("#orderForm").classList.toggle("is-sent", orderState === "sent");
+  box.hidden = orderState === "idle" || orderState === "sending";
+  box.className = `pay__status pay__status--${orderState}`;
+  box.innerHTML = orderState === "sent"
+    ? `<strong>Tack ${esc(buyer.name.trim().split(" ")[0])}!</strong> Vi har fått din beställning. Glöm inte att Swisha om du inte redan har gjort det. Vi hör av oss om leveransen till ${esc(buyer.email.trim())}.`
+    : `<strong>Det gick inte att skicka.</strong> Kontrollera din uppkoppling och försök igen, eller <a href="${mailtoLink()}">mejla beställningen</a> själv till ${CONFIG.email}.`;
+}
+
 function renderPayment(total) {
   const msg = swishMessage();
   const legend = msg.short
@@ -433,12 +534,52 @@ function renderPayment(total) {
             ${tooLong}
           </div>
         </li>
+        <li class="pay__important">
+          <span class="pay__num">4</span>
+          <div>
+            <strong>Skicka din beställning till oss</strong>
+            <p class="pay__hint pay__hint--top">Fyll i namn, e-post och leveransadress. Vi får din beställning direkt och hör av oss om leveransen.</p>
+            <form class="pay__form" id="orderForm" novalidate>
+              <label>Namn
+                <input type="text" id="buyerName" name="name" required autocomplete="name" placeholder="För- och efternamn" value="${esc(buyer.name)}" />
+              </label>
+              <label>E-post
+                <input type="email" id="buyerEmail" name="email" required autocomplete="email" placeholder="namn@exempel.se" value="${esc(buyer.email)}" />
+              </label>
+              <label>Leveransadress
+                <textarea id="buyerAddress" name="address" rows="2" required autocomplete="street-address" placeholder="Gatuadress, postnummer och ort">${esc(buyer.address)}</textarea>
+              </label>
+              <input type="checkbox" name="botcheck" class="pay__botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <button type="submit" class="btn btn--light btn--block" id="orderSend">Skicka beställning</button>
+            </form>
+            <p class="pay__status" id="orderStatus" role="status" aria-live="polite" hidden></p>
+            <details class="pay__fallback">
+              <summary>Vill du hellre mejla själv?</summary>
+              <p class="pay__hint"><a id="orderMail" href="${mailtoLink()}">Öppna ett färdigt mejl</a>, eller kopiera beställningen och skicka den till
+                <a href="mailto:${CONFIG.email}">${CONFIG.email}</a>.
+              </p>
+            <div class="pay__copy-row">
+              <button class="copy-btn" id="orderCopy" data-copy="${esc(orderEmail().text)}">Kopiera beställningen</button>
+              <button class="copy-btn" data-copy="${CONFIG.email}">Kopiera adress</button>
+            </div>
+            </details>
+          </div>
+        </li>
       </ol>
-      <p class="small">När vi har tagit emot betalningen kontaktar vi dig om leverans eller upphämtning. Frågor? Mejla <a href="mailto:${CONFIG.email}">${CONFIG.email}</a>.</p>
+      <p class="small">Vi behandlar din beställning när vi har fått både Swish-betalningen och dina uppgifter. Därefter kontaktar vi dig om leverans. Frågor? Mejla <a href="mailto:${CONFIG.email}">${CONFIG.email}</a>.</p>
     </div>`;
+  renderOrderStatus();
 }
 
 function toggleCart(open) {
+  // Efter en skickad beställning töms varukorgen när den stängs
+  if (!open && orderState === "sent") {
+    cart = {};
+    saveCart();
+    orderState = "idle";
+    checkoutStep = false;
+    renderCart();
+  }
   $("#cart").classList.toggle("is-open", open);
   $("#cart").setAttribute("aria-hidden", String(!open));
   $("#overlay").classList.toggle("is-open", open);
@@ -652,6 +793,20 @@ function initClicks() {
   $("#overlay").addEventListener("click", () => toggleCart(false));
   $("#checkout").addEventListener("click", () => setCheckout(true));
   $("#checkoutBack").addEventListener("click", () => setCheckout(false));
+  $("#cartItems").addEventListener("input", (e) => {
+    if (e.target.id === "buyerName") buyer.name = e.target.value;
+    else if (e.target.id === "buyerAddress") buyer.address = e.target.value;
+    else if (e.target.id === "buyerEmail") buyer.email = e.target.value;
+    else return;
+    saveBuyer();
+    updateMailLink();
+    if (orderState === "error") { orderState = "idle"; renderOrderStatus(); }
+  });
+  $("#cartItems").addEventListener("submit", (e) => {
+    if (e.target.id !== "orderForm") return;
+    e.preventDefault();
+    sendOrder();
+  });
 }
 
 /* =========================================================
