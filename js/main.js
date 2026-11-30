@@ -7,14 +7,19 @@
    ========================================================= */
 
 const CONFIG = {
-  email: "hej@adaptuf.se", // ← byt till företagets riktiga e-postadress
+  email: "adaptuf005@gmail.com",
   currency: "kr",
+  swishNumber: "123 710 79 49", // ← Swish-nummer som visas i varukorgen
+  swishQr: "assets/images/swish-qr.png",
+  swishMaxLength: 50, // Swish tillåter max 50 tecken i meddelandet
 };
 
 const PRODUCTS = [
   {
     id: "adapter-30w",
     name: "Laddare 30W",
+    swish: "Laddare 30W", // ← text i Swish-meddelandet
+    code: "L30", // ← kortkod om meddelandet blir för långt
     type: "laddare",
     price: 149, // ← pris i kronor
     image: "assets/images/adapter-30w.png",
@@ -38,8 +43,10 @@ const PRODUCTS = [
   {
     id: "adapter-65w",
     name: "Laddare 65W",
+    swish: "Laddare 65W",
+    code: "L65",
     type: "laddare",
-    price: 299,
+    price: 199,
     image: "assets/images/adapter-65w.png",
     badge: "Laddar laptop",
     watt: "65W",
@@ -61,20 +68,21 @@ const PRODUCTS = [
   },
   {
     id: "kabel-lightning",
-    name: "Lightning-kabel 2 m",
+    name: "Lightning-kabel",
+    swish: "Lightning-kabel",
+    code: "K-LTN",
     type: "kabel",
     price: 129,
     image: "assets/images/kabel-lightning-2m.png",
     badge: "För iPhone",
-    watt: "30W",
+    watt: "Lightning",
     laptop: false,
-    short: "Extra lång USB-C till Lightning-kabel som snabbladdar din iPhone.",
-    specs: ["USB-C → Lightning", "Upp till 30W snabbladdning", "2 meter lång"],
+    short: "USB-C till Lightning-kabel som snabbladdar din iPhone.",
+    specs: ["USB-C → Lightning", "Snabbladdning med våra laddare", "2 meter lång"],
     long:
-      "Två meter räckvidd betyder att du kan använda mobilen i sängen, i soffan eller på tåget medan den laddar. Kabeln stödjer snabbladdning upp till 30W och har en tålig, flätad design med förstärkta kontakter som håller länge.",
+      "Två meter räckvidd betyder att du kan använda mobilen i sängen, i soffan eller på tåget medan den laddar. Kabeln har en tålig design med förstärkta kontakter som håller länge och passar både Laddare 30W och Laddare 65W.",
     table: {
       Anslutningar: "USB-C till Lightning",
-      "Max effekt": "Upp till 30W",
       Längd: "2 meter",
       Design: "Tålig mantel med förstärkta kontakter",
       "Passar till": "iPhone 5 – iPhone 14, äldre iPad, AirPods",
@@ -83,49 +91,65 @@ const PRODUCTS = [
   },
   {
     id: "kabel-usbc",
-    name: "USB-C-kabel 65W",
+    name: "USB-C-kabel",
+    swish: "USB-C-kabel",
+    code: "K-USBC",
     type: "kabel",
-    price: 149,
+    price: 129,
     image: "assets/images/kabel-usbc-65w.png",
-    badge: "Laddar laptop",
-    watt: "65W",
+    badge: "För USB-C",
+    watt: "USB-C",
     laptop: true,
-    short: "USB-C till USB-C med kraft nog för din laptop – och allt annat.",
-    specs: ["USB-C → USB-C", "Upp till 65W", "För laptop, mobil & surfplatta"],
+    short: "USB-C till USB-C för mobil, surfplatta och laptop.",
+    specs: ["USB-C → USB-C", "Mobil, surfplatta & laptop", "Passar båda våra laddare"],
     long:
-      "En kabel för nästan allt. Klarar upp till 65W och laddar därför laptops och MacBooks lika bra som mobiler och surfplattor med USB-C. Tillsammans med Laddare 65W får du en komplett laddlösning för datorn.",
+      "En kabel för nästan allt med USB-C: nyare iPhone, Android-telefoner, surfplattor och laptops. Tillsammans med Laddare 65W får du en komplett laddlösning för datorn.",
     table: {
       Anslutningar: "USB-C till USB-C",
-      "Max effekt": "Upp till 65W",
       Design: "Tålig mantel med förstärkta kontakter",
       "Passar till": "Laptop, MacBook, iPhone 15+, Android, iPad",
-      Laptop: "Ja ✓",
+      Laptop: "Ja, med Laddare 65W ✓",
     },
   },
 ];
 
 const BUNDLES = [
   {
-    id: "paket-iphone",
-    name: "iPhone-kitet",
-    items: ["adapter-30w", "kabel-lightning"],
-    price: 249, // ← paketpris
-    desc: "Allt du behöver för att snabbladda en iPhone med Lightning.",
+    id: "paket-30w-usbc",
+    name: "30W + USB-C",
+    swish: "Paket 30W + USB-C",
+    code: "P30-USBC",
+    items: ["adapter-30w", "kabel-usbc"],
+    price: 199, // ← paketpris
+    desc: "För iPhone 15+, Android och surfplattor med USB-C.",
   },
   {
-    id: "paket-alla",
-    name: "Kompletta paketet",
-    items: ["adapter-30w", "adapter-65w", "kabel-lightning", "kabel-usbc"],
-    price: 599,
-    desc: "Alla fyra produkter. En laddare hemma, en i väskan – och rätt kabel till allt.",
+    id: "paket-30w-lightning",
+    name: "30W + Lightning",
+    swish: "Paket 30W + Lightning",
+    code: "P30-LTN",
+    items: ["adapter-30w", "kabel-lightning"],
+    price: 199,
+    desc: "Allt du behöver för att snabbladda en iPhone med Lightning.",
     featured: true,
   },
   {
-    id: "paket-laptop",
-    name: "Laptop-kitet",
+    id: "paket-65w-usbc",
+    name: "65W + USB-C",
+    swish: "Paket 65W + USB-C",
+    code: "P65-USBC",
     items: ["adapter-65w", "kabel-usbc"],
-    price: 399,
-    desc: "Det du behöver för att ladda din dator – plus mobilen samtidigt.",
+    price: 299,
+    desc: "Laddar din dator – plus mobilen samtidigt.",
+  },
+  {
+    id: "paket-65w-lightning",
+    name: "65W + Lightning",
+    swish: "Paket 65W + Lightning",
+    code: "P65-LTN",
+    items: ["adapter-65w", "kabel-lightning"],
+    price: 299,
+    desc: "Kraftfull laddare med tre portar och kabel till din iPhone.",
   },
 ];
 
@@ -141,17 +165,17 @@ const GUIDE = {
     title: "iPhone 15+ eller Android",
     text: "Mobiler med USB-C. 30W räcker gott för full snabbladdning.",
     items: ["adapter-30w", "kabel-usbc"],
-    tip: "USB-C-kabeln 65W fungerar även till din laptop i framtiden.",
+    tip: "USB-C-kabeln fungerar även till din laptop ihop med Laddare 65W.",
   },
   tablet: {
     title: "iPad eller surfplatta",
     text: "Surfplattor med USB-C laddar snabbt med 30W. Har du en äldre iPad med Lightning – välj Lightning-kabeln istället.",
     items: ["adapter-30w", "kabel-usbc"],
-    tip: "Äldre iPad med Lightning-port? Byt kabeln mot Lightning-kabel 2 m.",
+    tip: "Äldre iPad med Lightning-port? Byt kabeln mot Lightning-kabeln.",
   },
   laptop: {
     title: "Laptop eller MacBook",
-    text: "Datorer behöver mer kraft. Här krävs 65W – både laddaren och kabeln behöver klara det.",
+    text: "Datorer behöver mer kraft. Här krävs Laddare 65W tillsammans med USB-C-kabeln.",
     items: ["adapter-65w", "kabel-usbc"],
     tip: "Använd port C1 på laddaren för full 65W till datorn.",
   },
@@ -309,15 +333,37 @@ function changeQty(id, delta) {
   renderCart();
 }
 
+let checkoutStep = false; // false = varukorg, true = betala med Swish
+
+function cartIds() { return Object.keys(cart).filter(byId); }
+function cartTotal() { return cartIds().reduce((s, id) => s + cart[id] * byId(id).price, 0); }
+
+/* Texten köparen ska skriva i Swish-meddelandet.
+   Blir den längre än Swish tillåter används kortkoderna istället. */
+function swishMessage() {
+  const build = (key, sep) =>
+    cartIds().map((id) => (cart[id] > 1 ? `${cart[id]} st ${byId(id)[key]}` : byId(id)[key])).join(sep);
+  const full = build("swish", ", ");
+  if (full.length <= CONFIG.swishMaxLength) return { text: full, short: false };
+  const short = cartIds().map((id) => (cart[id] > 1 ? `${cart[id]}x${byId(id).code}` : byId(id).code)).join(" ");
+  return { text: short, short: true, tooLong: short.length > CONFIG.swishMaxLength };
+}
+
 function renderCart() {
-  const ids = Object.keys(cart).filter(byId);
+  const ids = cartIds();
   const count = ids.reduce((s, id) => s + cart[id], 0);
-  const total = ids.reduce((s, id) => s + cart[id] * byId(id).price, 0);
+  const total = cartTotal();
   $("#cartCount").textContent = count;
   $("#cartCount").classList.toggle("has-items", count > 0);
   $("#cartTotal").textContent = fmt(total);
+  if (count === 0) checkoutStep = false;
+  $("#checkout").hidden = checkoutStep;
+  $("#checkoutBack").hidden = !checkoutStep;
   $("#checkout").disabled = count === 0;
   $("#checkout").style.opacity = count === 0 ? 0.4 : 1;
+  $("#cart .drawer__head h3").textContent = checkoutStep ? "Betala med Swish" : "Varukorg";
+
+  if (checkoutStep) return renderPayment(total);
 
   $("#cartItems").innerHTML = ids.length
     ? ids.map((id) => {
@@ -327,7 +373,7 @@ function renderCart() {
         <div class="cart-item">
           <img src="${img}" alt="" />
           <div>
-            <strong>${p.name}</strong>
+            <strong>${p.items ? `Paket ${p.name}` : p.name}</strong>
             <small>${fmt(p.price)} / st</small>
             <div class="qty">
               <button data-qty="${id}" data-delta="-1" aria-label="Minska antal">−</button>
@@ -341,6 +387,57 @@ function renderCart() {
     : `<div class="cart-empty"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>Varukorgen är tom</div>`;
 }
 
+function renderPayment(total) {
+  const msg = swishMessage();
+  const legend = msg.short
+    ? `<p class="pay__hint">Förkortningar: ${cartIds().map((id) => `${byId(id).code} = ${byId(id).swish}`).join(", ")}.</p>`
+    : "";
+  const tooLong = msg.tooLong
+    ? `<p class="pay__warn">Beställningen får inte plats i Swish-meddelandet. Swisha beloppet och mejla din beställning till <a href="mailto:${CONFIG.email}">${CONFIG.email}</a>.</p>`
+    : "";
+  $("#cartItems").innerHTML = `
+    <div class="pay">
+      <ol class="pay__steps">
+        <li>
+          <span class="pay__num">1</span>
+          <div>
+            <strong>Öppna Swish och betala till</strong>
+            <div class="pay__copy">
+              <span class="pay__value">${CONFIG.swishNumber}</span>
+              <button class="copy-btn" data-copy="${CONFIG.swishNumber.replace(/\s/g, "")}">Kopiera</button>
+            </div>
+            <img class="pay__qr" src="${CONFIG.swishQr}" alt="Swish QR-kod till Adapt UF, ${CONFIG.swishNumber}" />
+            <small>Mottagare: Adapt UF. Skanna QR-koden om du handlar från datorn.</small>
+          </div>
+        </li>
+        <li>
+          <span class="pay__num">2</span>
+          <div>
+            <strong>Belopp</strong>
+            <div class="pay__copy">
+              <span class="pay__value">${fmt(total)}</span>
+              <button class="copy-btn" data-copy="${total}">Kopiera</button>
+            </div>
+          </div>
+        </li>
+        <li class="pay__important">
+          <span class="pay__num">3</span>
+          <div>
+            <strong>Skriv exakt detta i Swish-meddelandet</strong>
+            <div class="pay__message">
+              <code>${msg.text}</code>
+              <button class="copy-btn copy-btn--dark" data-copy="${msg.text}">Kopiera</button>
+            </div>
+            ${legend}
+            <p class="pay__hint">Meddelandet är obligatoriskt. Utan det kan vi inte se vad du har beställt.</p>
+            ${tooLong}
+          </div>
+        </li>
+      </ol>
+      <p class="small">När vi har tagit emot betalningen kontaktar vi dig om leverans eller upphämtning. Frågor? Mejla <a href="mailto:${CONFIG.email}">${CONFIG.email}</a>.</p>
+    </div>`;
+}
+
 function toggleCart(open) {
   $("#cart").classList.toggle("is-open", open);
   $("#cart").setAttribute("aria-hidden", String(!open));
@@ -348,13 +445,21 @@ function toggleCart(open) {
   document.body.style.overflow = open ? "hidden" : "";
 }
 
-function checkout() {
-  const ids = Object.keys(cart).filter(byId);
-  if (!ids.length) return;
-  const lines = ids.map((id) => `- ${cart[id]} st ${byId(id).name} (${fmt(byId(id).price * cart[id])})`);
-  const total = ids.reduce((s, id) => s + cart[id] * byId(id).price, 0);
-  const body = `Hej Adapt UF!\n\nJag vill beställa:\n${lines.join("\n")}\n\nTotalt: ${fmt(total)}\n\nNamn:\nTelefon:\nLeverans/upphämtning:\n`;
-  window.location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Beställning – Adapt UF")}&body=${encodeURIComponent(body)}`;
+function setCheckout(step) {
+  if (step && !cartIds().length) return;
+  checkoutStep = step;
+  renderCart();
+  $("#cartItems").scrollTop = 0;
+}
+
+function copyText(text, btn) {
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = "Kopierat ✓";
+    setTimeout(() => (btn.textContent = old), 1600);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => toast("Kunde inte kopiera – markera texten istället"));
+  else toast("Kunde inte kopiera – markera texten istället");
 }
 
 let toastTimer;
@@ -517,25 +622,13 @@ function initMenu() {
   );
 }
 
-function initContact() {
-  $("#mailText").textContent = CONFIG.email;
-  $("#mailLink").href = `mailto:${CONFIG.email}`;
-  $("#contactForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    const body = `${f.get("meddelande")}\n\n— ${f.get("namn")} (${f.get("epost")})`;
-    window.location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent("Fråga från webbsidan")}&body=${encodeURIComponent(body)}`;
-    toast("Ditt mejlprogram öppnas…");
-    e.target.reset();
-  });
-}
-
 function initClicks() {
   document.addEventListener("click", (e) => {
     const add = e.target.closest("[data-add]");
     const addMany = e.target.closest("[data-add-many]");
     const open = e.target.closest("[data-open]");
     const qty = e.target.closest("[data-qty]");
+    const copy = e.target.closest("[data-copy]");
 
     if (add) return addToCart(add.dataset.add, add);
     if (addMany) {
@@ -544,6 +637,7 @@ function initClicks() {
     }
     if (open) return openModal(open.dataset.open);
     if (qty) return changeQty(qty.dataset.qty, +qty.dataset.delta);
+    if (copy) return copyText(copy.dataset.copy, copy);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -556,7 +650,8 @@ function initClicks() {
   $("#cartOpen").addEventListener("click", () => toggleCart(true));
   $("#cartClose").addEventListener("click", () => toggleCart(false));
   $("#overlay").addEventListener("click", () => toggleCart(false));
-  $("#checkout").addEventListener("click", checkout);
+  $("#checkout").addEventListener("click", () => setCheckout(true));
+  $("#checkoutBack").addEventListener("click", () => setCheckout(false));
 }
 
 /* =========================================================
@@ -575,6 +670,5 @@ document.addEventListener("DOMContentLoaded", () => {
   initScroll();
   initParallax();
   initMenu();
-  initContact();
   initClicks();
 });
