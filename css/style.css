@@ -599,3 +599,27 @@ h3 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
   html { scroll-behavior: auto; }
   .reveal, .hero-in { opacity: 1; transform: none; }
 }
+
+/* ---------- Frakt (49 kr utanför Karlskoga) ---------- */
+.ship-note {
+  display: flex; gap: 12px; align-items: center; justify-content: center; margin: 28px auto 0; width: fit-content; max-width: 100%;
+  padding: 12px 20px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255, 255, 255, 0.03);
+  font-size: 0.95rem; color: rgba(255, 255, 255, 0.82);
+}
+.ship-note svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ship-note strong { color: var(--white); }
+.delivery { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.delivery[hidden] { display: none; }
+.delivery legend { font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+.delivery__opt {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font-size: 0.92rem;
+}
+.delivery__opt:has(input:checked) { border-color: var(--white); background: rgba(255, 255, 255, 0.06); }
+.delivery__opt input { accent-color: var(--white); margin: 0; }
+.delivery__opt span { flex: 1; }
+.delivery__opt em { font-style: normal; color: var(--grey); }
+.delivery__hint { color: var(--grey); font-size: 0.82rem; }
+.delivery__hint[hidden] { display: none; }
+.drawer__line { display: flex; justify-content: space-between; color: var(--grey); font-size: 0.92rem; margin-bottom: -8px; }
+.drawer__line small { font-size: 0.78rem; }

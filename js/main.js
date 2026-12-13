@@ -15,6 +15,7 @@ const CONFIG = {
   swishNumber: "123 710 79 49", // ← Swish-nummer som visas i varukorgen
   swishQr: "assets/images/swish-qr.png",
   swishMaxLength: 50, // Swish tillåter max 50 tecken i meddelandet
+  shippingFee: 49, // ← frakt i kronor för leverans utanför Karlskoga
 };
 
 const PRODUCTS = [
@@ -339,7 +340,15 @@ function changeQty(id, delta) {
 let checkoutStep = false; // false = varukorg, true = betala med Swish
 
 function cartIds() { return Object.keys(cart).filter(byId); }
-function cartTotal() { return cartIds().reduce((s, id) => s + cart[id] * byId(id).price, 0); }
+function cartSubtotal() { return cartIds().reduce((s, id) => s + cart[id] * byId(id).price, 0); }
+/* Frakt: gratis i Karlskoga, CONFIG.shippingFee utanför Karlskoga */
+function shippingCost() { return cartIds().length && buyer.delivery === "utanfor" ? CONFIG.shippingFee : 0; }
+function cartTotal() { return cartSubtotal() + shippingCost(); }
+function deliveryLabel() {
+  return buyer.delivery === "utanfor"
+    ? `Utanför Karlskoga (frakt ${fmt(CONFIG.shippingFee)})`
+    : buyer.delivery === "karlskoga" ? "I Karlskoga (fri leverans)" : "";
+}
 
 /* Texten köparen ska skriva i Swish-meddelandet.
    Blir den längre än Swish tillåter används kortkoderna istället. */
@@ -359,11 +368,17 @@ function renderCart() {
   $("#cartCount").textContent = count;
   $("#cartCount").classList.toggle("has-items", count > 0);
   $("#cartTotal").textContent = fmt(total);
+  $("#cartSubtotal").textContent = fmt(cartSubtotal());
+  $("#cartShipping").textContent = !buyer.delivery ? "Välj nedan" : fmt(shippingCost());
+  $("#delivery").hidden = count === 0;
+  document.querySelectorAll("#delivery input").forEach((r) => (r.checked = r.value === buyer.delivery));
+  $("#deliveryHint").hidden = !!buyer.delivery;
   if (count === 0) checkoutStep = false;
   $("#checkout").hidden = checkoutStep;
   $("#checkoutBack").hidden = !checkoutStep;
-  $("#checkout").disabled = count === 0;
-  $("#checkout").style.opacity = count === 0 ? 0.4 : 1;
+  const blocked = count === 0 || !buyer.delivery;
+  $("#checkout").disabled = blocked;
+  $("#checkout").style.opacity = blocked ? 0.4 : 1;
   $("#cart .drawer__head h3").textContent = checkoutStep ? "Betala med Swish" : "Varukorg";
 
   if (checkoutStep) return renderPayment(total);
@@ -391,7 +406,7 @@ function renderCart() {
 }
 
 /* Kundens namn och adress till beställningsmejlet (sparas i webbläsaren) */
-let buyer = { name: "", email: "", address: "" };
+let buyer = { name: "", email: "", address: "", delivery: "" }; // delivery: "karlskoga" | "utanfor"
 let orderState = "idle"; // idle | sending | sent | error
 try { buyer = { ...buyer, ...JSON.parse(localStorage.getItem("adapt-buyer") || "{}") }; } catch (e) {}
 const saveBuyer = () => { try { localStorage.setItem("adapt-buyer", JSON.stringify(buyer)); } catch (e) {} };
@@ -412,6 +427,8 @@ function orderEmail() {
     "Här är min beställning:",
     ...lines,
     "",
+    `Leverans: ${deliveryLabel()}`,
+    `Frakt: ${fmt(shippingCost())}`,
     `Totalt: ${fmt(cartTotal())} (betalt med Swish)`,
     `Swish-meddelande: ${swishMessage().text}`,
     "",
@@ -462,6 +479,8 @@ async function sendOrder() {
         "E-post": buyer.email.trim(),
         Leveransadress: buyer.address.trim(),
         Beställning: cartIds().map((id) => `${cart[id]} st ${byId(id).items ? `Paket ${byId(id).name}` : byId(id).name} (${fmt(byId(id).price * cart[id])})`).join("\n"),
+        Leverans: deliveryLabel(),
+        Frakt: fmt(shippingCost()),
         Totalt: fmt(cartTotal()),
         "Swish-meddelande": swishMessage().text,
       }),
@@ -519,6 +538,7 @@ function renderPayment(total) {
               <span class="pay__value">${fmt(total)}</span>
               <button class="copy-btn" data-copy="${total}">Kopiera</button>
             </div>
+            <small>${shippingCost() ? `Varor ${fmt(cartSubtotal())} + frakt ${fmt(shippingCost())} (leverans utanför Karlskoga).` : "Fri leverans i Karlskoga."}</small>
           </div>
         </li>
         <li class="pay__important">
@@ -792,6 +812,12 @@ function initClicks() {
   $("#cartClose").addEventListener("click", () => toggleCart(false));
   $("#overlay").addEventListener("click", () => toggleCart(false));
   $("#checkout").addEventListener("click", () => setCheckout(true));
+  $("#delivery").addEventListener("change", (e) => {
+    if (e.target.name !== "delivery") return;
+    buyer.delivery = e.target.value;
+    saveBuyer();
+    renderCart();
+  });
   $("#checkoutBack").addEventListener("click", () => setCheckout(false));
   $("#cartItems").addEventListener("input", (e) => {
     if (e.target.id === "buyerName") buyer.name = e.target.value;
